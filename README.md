@@ -14,6 +14,7 @@ A single-page calculator for Canada's **Express Entry Comprehensive Ranking Syst
 - **Express Entry pool distribution** by CRS band from the same feed, with where your current score sits and roughly how many candidates are above you. For distributions published before the November 3, 2026 recalculation, that count is a lower bound, since the recalculation only added points.
 - **Cutoff forecast** for the first draws after the November 2026 pause, used as the default projected range in the projection tab (editable).
 - **IELTS General Training ↔ CLB table**; CELPIP-G, PTE Core and TEF Canada scores are converted too.
+- **Phone-app layout** on phones and tablets: a bottom tab bar (资料 / CRS / OINP / 抽签 / 推算) that remembers each section's scroll position, a top bar with your current scores, and no pinch or double-tap zoom. *Add to Home Screen* opens it full screen with its own icon.
 - **Private by design**: everything you enter stays in your browser's local storage. Use *export / import* to move a backup between browsers or devices.
 
 ## Usage

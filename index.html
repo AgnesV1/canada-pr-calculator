@@ -2,7 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a22" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PR 计算器">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>加拿大 PR 分数计算器</title>
 <meta name="description" content="Express Entry CRS（2026-11-03 起的现行规则）与安省 OINP Workforce Priority EOI 分数计算：时间线、提分建议、雅思 CLB 对照表。填写内容只保存在本机浏览器。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%227%22 y=%2255%22 width=%2250%22 height=%225%22 rx=%222.5%22 fill=%22%236b4a34%22/%3E%3Crect x=%2212%22 y=%225%22 width=%2240%22 height=%2252%22 rx=%223%22 fill=%22%236b4a34%22/%3E%3Crect x=%2216.5%22 y=%229.5%22 width=%2231%22 height=%2246%22 fill=%22%23ffe2a0%22/%3E%3Cpath fill=%22%23d92d20%22 transform=%22translate(39 31.5) scale(.98)%22 d=%22M0-8 1.8-4.4 4-5.4 3.2-1 7-2.6 5.8.4 7.6 1.2 3.2 4 3.8 5.6.6 4.8.6 8.5-.6 8.5-.6 4.8-3.8 5.6-3.2 4-7.6 1.2-5.8.4-7-2.6-3.2-1-4-5.4-1.8-4.4Z%22/%3E%3Cpath d=%22M16.5 9.5 29.5 13.2v40.1l-13 2.2Z%22 fill=%22%23b5784d%22/%3E%3Cpath d=%22M29.5 13.2v40.1%22 stroke=%22%2386512f%22 stroke-width=%221.6%22/%3E%3Ccircle cx=%2226%22 cy=%2234%22 r=%221.8%22 fill=%22%23ffd36b%22/%3E%3C/svg%3E">
@@ -23,7 +31,8 @@
   --hard:#f9a8d4;--hard-soft:#3a1530;--shadow:none;
 }}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;touch-action:pan-x pan-y} /* 只许滑动，不许双指缩放、双击放大 */
+button,a,label,select,input{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif}
 a{color:var(--accent)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
@@ -204,18 +213,42 @@ ul.tips{margin:10px 0 0;padding-left:18px;font-size:13px}
 ul.tips li{margin:3px 0}
 .src{font-size:13px;columns:2;column-gap:28px}
 .src li{margin:3px 0;break-inside:avoid}
-.minibar{display:none;position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:5px 16px;font-size:14px;gap:2px 14px;flex-wrap:wrap;align-items:center;box-shadow:var(--shadow)}
+/* 手机 / 平板上的 app 外壳：顶栏（当前版块 + 分数）和底部标签栏，桌面上不显示 */
+.minibar{display:none;position:sticky;top:0;z-index:10;align-items:center;gap:4px 8px;flex-wrap:wrap;
+  padding:calc(env(safe-area-inset-top) + 4px) max(12px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left));
+  background:var(--card);background:color-mix(in srgb,var(--card) 80%,transparent);
+  -webkit-backdrop-filter:saturate(1.8) blur(18px);backdrop-filter:saturate(1.8) blur(18px);border-bottom:1px solid var(--line)}
 .minibar.tall{position:static} /* 字太大换了行就不吸顶，免得占半屏 */
-.minibar>span{white-space:nowrap}
-.minibar b{font-size:18px;font-variant-numeric:tabular-nums}
-.minibar a{margin-left:auto;font-size:13px;padding:7px 0 7px 14px;white-space:nowrap}
+.mb-title{font-size:17px;font-weight:700;margin-right:auto;white-space:nowrap}
+.mb-s{border:0;background:transparent;min-height:44px;padding:0 8px;font-size:13px;color:var(--muted);white-space:nowrap;border-radius:10px}
+.mb-s b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px}
+.mb-s:active{background:var(--soft)}
+.tabbar{display:none}
 [hidden]{display:none!important}
 footer{color:var(--muted);font-size:12px;padding:8px 0 40px}
 @media (max-width:980px){
   .cols{grid-template-columns:1fr}
   .results{position:static;max-height:none;overflow:visible}
-  .tabs{top:var(--mb,44px)} /* --mb = 顶部那条的实际高度，字调大换行了也不会挡住标签 */
   .minibar{display:flex}
+  /* 一次只显示一个版块：资料 = 填写的所有卡片；其余 = 结果区的对应面板 */
+  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .results .tabs{display:none}
+  body[data-view=form] #results{display:none}
+  body:not([data-view=form]) :is(header.top,main>section,#form,footer){display:none}
+  .tabbar{display:flex;position:fixed;z-index:20;bottom:calc(8px + env(safe-area-inset-bottom));
+    left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-width:520px;margin:0 auto;
+    padding:5px;gap:2px;border-radius:32px;border:1px solid var(--line);
+    background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);
+    -webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);
+    box-shadow:0 10px 30px rgba(16,24,40,.14),0 1px 3px rgba(16,24,40,.08);transition:transform .25s ease,opacity .2s ease;user-select:none;-webkit-user-select:none}
+  .tabbar button{flex:1 1 0;min-width:0;min-height:52px;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;border:0;border-radius:26px;
+    background:transparent;color:var(--muted);font-size:11px;font-weight:600;line-height:1.2;touch-action:manipulation}
+  .tabbar svg{width:24px;height:24px;fill:currentColor;flex:none}
+  .tabbar span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabbar button[aria-current]{color:var(--accent);background:var(--accent-soft)}
+  .tabbar button:active{transform:scale(.94)}
+  body.typing .tabbar{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none} /* 打字时让出位置给键盘 */
   .src{columns:1}
   input,select{font-size:16px;min-height:42px;padding:8px 12px} /* 小于 16px 时 iPhone 点输入框会自动放大页面 */
   select{padding-right:32px}
@@ -248,14 +281,15 @@ footer{color:var(--muted);font-size:12px;padding:8px 0 40px}
   .src li{margin:7px 0}
 }
 @media (max-width:360px){
-  .minibar{padding:5px 12px;gap:2px 10px;font-size:13px}
-  .minibar b{font-size:16px}
-  .minibar .mb-t{display:none}
+  .mb-s{padding:0 5px}
+  .mb-s b{font-size:16px}
 }
+@media (prefers-reduced-transparency:reduce){.minibar,.tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.tabbar{transition:none}.tabbar button:active{transform:none}}
 </style>
 </head>
 <body>
-<div class="minibar" id="minibar"><span>CRS <b id="mbCrs">—</b></span><span>OINP <b id="mbOinp">—</b></span><a href="#results" aria-label="看分析"><span class="mb-t">看分析 </span>↓</a></div>
+<div class="minibar" id="minibar"><span class="mb-title" id="mbTitle">资料</span><button type="button" class="mb-s" data-go="crs" aria-label="看 CRS 分析">CRS <b id="mbCrs">—</b></button><button type="button" class="mb-s" data-go="oinp" aria-label="看 OINP 分析">OINP <b id="mbOinp">—</b></button></div>
 
 <header class="top">
   <div class="wrap">
@@ -602,6 +636,13 @@ footer{color:var(--muted);font-size:12px;padding:8px 0 40px}
   </section>
 </main>
 <footer class="wrap">没有服务器：除了「抽签线」会直接从 IRCC 官网读公开数据，你填的任何内容都不会离开这台电脑。换浏览器或换电脑用「导出备份 / 导入」。</footer>
+<nav class="tabbar" id="tabbar" aria-label="版块">
+  <button type="button" data-view="form" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 2h7.2c.5 0 1 .2 1.4.6l4.3 4.3c.4.4.6.9.6 1.4V19a3 3 0 0 1-3 3h-10.5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3ZM8 11.6v1.8h8v-1.8H8Zm0 4v1.8h5.5v-1.8H8Zm5.5-11.3V8a.8.8 0 0 0 .8.8h3.7l-4.5-4.5Z"/></svg><span>资料</span></button>
+  <button type="button" data-view="crs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="5" height="9" rx="1.6"/><rect x="9.5" y="7" width="5" height="14" rx="1.6"/><rect x="16" y="3" width="5" height="18" rx="1.6"/></svg><span>CRS</span></button>
+  <button type="button" data-view="oinp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7.6 7.6 0 0 0-7.6 7.6c0 5.2 6 11.2 6.9 12a1 1 0 0 0 1.4 0c.9-.8 6.9-6.8 6.9-12A7.6 7.6 0 0 0 12 2Zm0 4.6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></svg><span>OINP</span></button>
+  <button type="button" data-view="draws"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 5h14a2 2 0 0 1 2 2v2.3a2.7 2.7 0 0 0 0 5.4V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.3a2.7 2.7 0 0 0 0-5.4V7a2 2 0 0 1 2-2Zm9 2.6v1.8h1.8V7.6H14Zm0 3.5v1.8h1.8v-1.8H14Zm0 3.5v1.8h1.8v-1.8H14Z"/></svg><span>抽签</span></button>
+  <button type="button" data-view="proj"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8 2a1 1 0 0 1 1 1v1h6V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1ZM5 10v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8H5Zm9.5 2.5H17V15h-2.5v-2.5Z"/></svg><span>推算</span></button>
+</nav>
 <datalist id="nocList"></datalist>
 
 <script>
@@ -1799,6 +1840,23 @@ function syncMinibar(){
 addEventListener('resize', syncMinibar);
 
 let tab = store.get(TAB_KEY) || 'crs';
+// 手机 / 平板上底部标签栏切换版块；每个版块记住自己滚到哪了
+const VIEW_KEY = 'pr-calc:view';
+const VIEWS = {form:'资料', crs:'CRS', oinp:'OINP', draws:'抽签线', proj:'推算'};
+const APP = matchMedia('(max-width:980px)');
+const viewScroll = {};
+let view = 'form';
+function setView(v, restore=true){
+  if(!(v in VIEWS)) v = 'form';
+  viewScroll[view] = scrollY;
+  view = v;
+  document.body.dataset.view = v;
+  if(v!=='form'){ showTab(v); store.set(TAB_KEY, tab); }
+  $$('#tabbar button').forEach(b => b.dataset.view===v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#mbTitle').textContent = VIEWS[v];
+  store.set(VIEW_KEY, v);
+  if(restore && APP.matches) scrollTo({top:viewScroll[v] || 0, behavior:'instant'});
+}
 function showTab(t){
   tab = $(`[data-panel="${t}"]`) ? t : 'crs';
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===tab)));
@@ -1952,6 +2010,7 @@ function init(){
     if(b.hasAttribute('data-iuse')) useIelts(b.closest('li').dataset.id);
     if(b.hasAttribute('data-idel')) delIelts(b.closest('li').dataset.id);
     if(b.dataset.tab){ showTab(b.dataset.tab); store.set(TAB_KEY, tab); }
+    if(b.dataset.view || b.dataset.go) setView(b.dataset.view || b.dataset.go);
     if(b.hasAttribute('data-more')) b.closest('ol').classList.toggle('open');
     if(b.hasAttribute('data-past')) $('#events').classList.toggle('show-past');
     if(b.hasAttribute('data-pjmore')) $('#projList').classList.toggle('show-post');
@@ -1984,6 +2043,13 @@ function init(){
     location.reload();
   };
   showTab(tab);
+  setView(store.get(VIEW_KEY) || 'form', false);
+  // 打字时把底部标签栏收起来，免得挡住输入框或浮在键盘上
+  const typing = el => el.matches('input:not([type=checkbox],[type=range],[type=file]),select,textarea');
+  document.addEventListener('focusin', e => document.body.classList.toggle('typing', typing(e.target)));
+  document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+  // iPhone 的 Safari 不认 user-scalable=no，双指缩放要在这里拦
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
   applyFold();
   syncIlType();
   renderIeltsLog();
